@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0e1013">
+<title>closet.zip</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%230e1013'/%3E%3Cpath d='M96 52 L96 70 M96 70 C96 82 62 98 62 118 C62 134 130 134 130 118 C130 98 96 82 96 70' stroke='%23e8e6e1' stroke-width='7' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg:        #0e1013;
+    --surface:   #16191e;
+    --surface-2: #1e2228;
+    --border:    #262b33;
+    --text:      #e8e6e1;
+    --text-dim:  #8b929c;
+    --text-faint:#5a6069;
+    --accent:    #7c8a7f;
+    --accent-dim:#3a423c;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { background: var(--bg); }
+  body {
+    font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+    margin: 0;
+    padding: 20px 18px 72px;
+    color: var(--text);
+    max-width: 720px;
+    margin-inline: auto;
+    font-size: 15px;
+    line-height: 1.5;
+    letter-spacing: 0.01em;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- ZIP INTRO ---------- */
+  #zip-intro {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.6s ease 0.2s, visibility 0.6s ease 0.2s;
+  }
+  #zip-intro.done { opacity: 0; visibility: hidden; pointer-events: none; }
+
+  .zip-track {
+    position: relative;
+    width: 2px;
+    height: 70vh;
+    max-height: 520px;
+    background: var(--border);
+  }
+  .zip-fill {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 0;
+    background: var(--text);
+    animation: zipDraw 1.4s cubic-bezier(.6,.05,.3,1) forwards;
+  }
+  .zip-teeth {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .zip-teeth span {
+    display: block;
+    width: 14px;
+    height: 2px;
+    margin-left: -6px;
+    background: var(--text-faint);
+    opacity: 0;
+    animation: toothIn 0.12s ease forwards;
+  }
+  @keyframes zipDraw {
+    0%   { height: 0; }
+    100% { height: 100%; }
+  }
+  @keyframes toothIn {
+    to { opacity: 0.55; }
+  }
+  .zip-label {
+    position: absolute;
+    bottom: -46px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11px;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    white-space: nowrap;
+  }
+
+  /* ---------- CONTENT FADE ---------- */
+  #app { opacity: 0; transition: opacity 0.7s ease; }
+  #app.ready { opacity: 1; }
+
+  /* ---------- TYPOGRAPHY ---------- */
+  h1 {
+    font-size: 22px;
+    font-weight: 300;
+    letter-spacing: 0.06em;
+    margin: 4px 0 28px;
+    color: var(--text);
+  }
+  h1::after {
+    content: ".";
+    color: var(--accent);
+  }
+  h3 {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin: 0 0 16px;
+  }
+  label {
+    display: block;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin: 16px 0 6px;
+  }
+
+  /* ---------- CARDS ---------- */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 18px;
+    margin: 14px 0;
+    position: relative;
+  }
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 14px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
+    pointer-events: none;
+  }
+
+  /* ---------- INPUTS ---------- */
+  input, select, textarea {
+    width: 100%;
+    padding: 12px 14px;
+    font-size: 15px;
+    font-family: inherit;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    margin: 0;
+    transition: border-color 0.2s ease, background 0.2s ease;
+    outline: none;
+  }
+  input::placeholder, textarea::placeholder { color: var(--text-faint); }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent-dim);
+    background: #22262d;
+  }
+  select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238b929c' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 36px;
+  }
+  textarea { min-height: 72px; resize: vertical; }
+
+  input[type="file"] {
+    padding: 10px;
+    font-size: 13px;
+    color: var(--text-dim);
+  }
+  input[type="file"]::file-selector-button {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-right: 12px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  /* ---------- BUTTONS ---------- */
+  button {
+    padding: 12px 20px;
+    font-size: 12px;
+    font-family: inherit;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    border-radius: 10px;
+    border: 1px solid var(--text);
+    background: var(--text);
+    color: var(--bg);
+    margin: 10px 8px 0 0;
+    cursor: pointer;
+    transition: opacity 0.2s ease, transform 0.1s ease, background 0.2s ease;
+    font-weight: 500;
+  }
+  button:active { transform: scale(0.97); opacity: 0.85; }
+  button.secondary {
+    background: transparent;
+    color: var(--text-dim);
+    border-color: var(--border);
+  }
+  button.secondary:active { background: var(--surface-2); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .row > * { flex: 1 1 140px; margin: 10px 0 0; }
+
+  /* ---------- GRID ---------- */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 14px;
+  }
+  .grid img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+
+  /* ---------- OUTPUT ---------- */
+  pre {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    padding: 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.65;
+    margin: 14px 0 0;
+    min-height: 0;
+    color: var(--text);
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  }
+  pre:empty { display: none; }
+  .hint {
+    font-size: 11px;
+    color: var(--text-faint);
+    margin-top: 10px;
+    letter-spacing: 0.02em;
+    line-height: 1.5;
+  }
+
+  /* ---------- SCROLLBAR (desktop) ---------- */
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<!-- ZIP INTRO -->
+<div id="zip-intro" aria-hidden="true">
+  <div class="zip-track">
+    <div class="zip-fill"></div>
+    <div class="zip-teeth" id="zipTeeth"></div>
+    <div class="zip-label">closet.zip</div>
+  </div>
+</div>
+
+<div id="app">
+
+<h1>closet</h1>
+
+<!-- ============ STYLE PROFILE ============ -->
+<div class="card">
+  <h3>01 · Style profile</h3>
+
+  <label>Adjectives</label>
+  <input id="adjectives" placeholder="minimalist, oversized, neutral tones, streetwear">
+
+  <label>Reference images</label>
+  <input type="file" id="refPhoto" accept="image/*" multiple>
+  <div class="grid" id="refs"></div>
+
+  <label>Occasion</label>
+  <select id="occasion">
+    <option>uni / lecture</option>
+    <option>night out</option>
+    <option>brunch / casual</option>
+    <option>interview / smart</option>
+    <option>date</option>
+    <option>gym / errands</option>
+  </select>
+
+  <div class="row">
+    <button id="saveProfile">Save profile</button>
+    <button id="analyzeRefs" class="secondary">Analyze refs</button>
+  </div>
+  <pre id="vibeOut"></pre>
+  <div class="hint">Crop out app text and UI from screenshots before uploading — the vision model should see only the outfit.</div>
+</div>
+
+<!-- ============ WARDROBE ============ -->
+<div class="card">
+  <h3>02 · Wardrobe</h3>
+  <input type="file" id="photo" accept="image/*" capture="environment">
+  <label>Category</label>
+  <select id="category">
+    <option>top</option><option>bottom</option><option>dress</option>
+    <option>outerwear</option><option>shoes</option><option>accessory</option>
+  </select>
+  <button id="saveItem">Save item</button>
+  <div class="grid" id="closet"></div>
+</div>
+
+<!-- ============ OUTFIT GENERATOR ============ -->
+<div class="card">
+  <h3>03 · Generate</h3>
+  <button id="genOutfit">Build outfit</button>
+  <pre id="outfitOut"></pre>
+  <button id="saveOutfit" class="secondary">Save outfit</button>
+</div>
+
+<!-- ============ SAVED OUTFITS ============ -->
+<div class="card">
+  <h3>04 · Saved</h3>
+  <pre id="savedOut"></pre>
+</div>
+
+<!-- ============ SHOPPING HELPER ============ -->
+<div class="card">
+  <h3>05 · Shopping</h3>
+  <input id="budget" placeholder="budget e.g. £30">
+  <input id="location" placeholder="location e.g. London">
+  <input id="productNote" placeholder="paste link or describe the item">
+  <button id="shopJudge">Should I buy it?</button>
+  <pre id="shopOut"></pre>
+</div>
+
+<!-- ============ BACKUP ============ -->
+<div class="card">
+  <h3>06 · Backup</h3>
+  <button id="exportBtn" class="secondary">Export</button>
+  <input type="file" id="importFile" accept="application/json">
+  <div class="hint">Export regularly — home-screen PWAs persist data, but backups are your safety net.</div>
+</div>
+
+</div>
+
+<script>
+/* ============================================================
+   ZIP INTRO
+   ============================================================ */
+(function buildZip() {
+  const teeth = document.getElementById('zipTeeth');
+  const count = 26;
+  for (let i = 0; i < count; i++) {
+    const s = document.createElement('span');
+    s.style.animationDelay = (i * 0.05) + 's';
+    teeth.appendChild(s);
+  }
+  const intro = document.getElementById('zip-intro');
+  const app = document.getElementById('app');
+  setTimeout(() => {
+    intro.classList.add('done');
+    app.classList.add('ready');
+  }, 1750);
+})();
+
+/* ============================================================
+   INDEXEDDB
+   ============================================================ */
+const DB = {
+  open() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('closet', 1);
+      r.onupgradeneeded = () => {
+        const db = r.result;
+        if (!db.objectStoreNames.contains('items')) db.createObjectStore('items', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('outfits')) db.createObjectStore('outfits', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('styleProfile')) db.createObjectStore('styleProfile', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('refs')) db.createObjectStore('refs', { keyPath: 'id' });
+      };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+  },
+  async put(store, val) {
+    const db = await this.open();
+    return new Promise((res, rej) => {
+      const tx = db.transaction(store, 'readwrite');
+      tx.objectStore(store).put(val);
+      tx.oncomplete = res;
+      tx.onerror = () => rej(tx.error);
+    });
+  },
+  async all(store) {
+    const db = await this.open();
+    return new Promise((res, rej) => {
+      const tx = db.transaction(store, 'readonly');
+      const req = tx.objectStore(store).getAll();
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => rej(req.error);
+    });
+  }
+};
+
+/* ============================================================
+   IMAGE COMPRESSION
+   ============================================================ */
+function compress(file, maxSize = 800) {
+  return new Promise((res) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      res(c.toDataURL('image/jpeg', 0.72));
+    };
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+/* ============================================================
+   GROQ API
+   ============================================================ */
+const VISION_MODEL = 'meta-llama/llama-4-scout-17b-16e-instruct';
+const TEXT_MODEL   = 'llama-3.3-70b-versatile';
+
+function ensureKey() {
+  let key = localStorage.getItem('groqKey');
+  if (!key) {
+    key = prompt('Paste your free Groq API key (from console.groq.com):');
+    if (key) localStorage.setItem('groqKey', key.trim());
+  }
+  return key;
+}
+ensureKey();
+
+async function groq(messages, model = TEXT_MODEL) {
+  const key = localStorage.getItem('groqKey');
+  if (!key) throw new Error('No Groq API key set. Reload and paste your key.');
+  const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+    body: JSON.stringify({ model, messages, temperature: 0.7 })
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error?.message || 'Groq error');
+  return j.choices[0].message.content;
+}
+
+/* ============================================================
+   STYLE PROFILE
+   ============================================================ */
+async function getProfile() {
+  const all = await DB.all('styleProfile');
+  return all[0] || { id: 'me', adjectives: '', occasion: 'uni / lecture', vibe: '' };
+}
+
+document.getElementById('saveProfile').onclick = async () => {
+  const p = await getProfile();
+  await DB.put('styleProfile', {
+    ...p,
+    id: 'me',
+    adjectives: document.getElementById('adjectives').value,
+    occasion: document.getElementById('occasion').value,
+    updated: Date.now()
+  });
+  alert('Profile saved ✓');
+};
+
+document.getElementById('refPhoto').onchange = async (e) => {
+  for (const f of e.target.files) {
+    const img = await compress(f, 700);
+    await DB.put('refs', { id: crypto.randomUUID(), img, created: Date.now() });
+  }
+  renderRefs();
+  e.target.value = '';
+};
+
+async function renderRefs() {
+  const refs = await DB.all('refs');
+  document.getElementById('refs').innerHTML =
+    refs.map(r => `<img src="${r.img}" alt="style ref">`).join('');
+}
+
+document.getElementById('analyzeRefs').onclick = async () => {
+  const refs = await DB.all('refs');
+  if (!refs.length) return alert('Add reference images first');
+  const out = document.getElementById('vibeOut');
+  out.textContent = 'Analyzing…';
+  try {
+    const content = [
+      { type: 'text', text:
+        'These are outfit/vibe reference images I love. Describe the SHARED style in one short paragraph: silhouette, color palette, fabrics, energy, and what kind of outfits this suggests. Be specific and usable as a styling brief. Do not describe the app UI or background.' },
+      ...refs.slice(0, 6).map(r => ({ type: 'image_url', image_url: { url: r.img } }))
+    ];
+    const vibe = await groq([{ role: 'user', content }], VISION_MODEL);
+    out.textContent = vibe;
+    const p = await getProfile();
+    await DB.put('styleProfile', { ...p, id: 'me', vibe, updated: Date.now() });
+  } catch (err) {
+    out.textContent = 'Error: ' + err.message;
+  }
+};
+
+/* ============================================================
+   WARDROBE
+   ============================================================ */
+document.getElementById('saveItem').onclick = async () => {
+  const f = document.getElementById('photo').files[0];
+  if (!f) return alert('Pick a photo first');
+  const img = await compress(f, 800);
+  const cat = document.getElementById('category').value;
+
+  let tags = '';
+  try {
+    tags = await groq([{
+      role: 'user',
+      content: [
+        { type: 'text', text: 'Describe this clothing item in one short line: color, style, season, fit. Be terse (max 15 words).' },
+        { type: 'image_url', image_url: { url: img } }
+      ]
+    }], VISION_MODEL);
+  } catch (e) { tags = '(no auto-tag)'; }
+
+  await DB.put('items', {
+    id: crypto.randomUUID(),
+    img, cat, tags, created: Date.now()
+  });
+  document.getElementById('photo').value = '';
+  renderCloset();
+};
+
+async function renderCloset() {
+  const items = await DB.all('items');
+  document.getElementById('closet').innerHTML =
+    items.map(i => `<img src="${i.img}" title="${i.cat}: ${i.tags}">`).join('');
+}
+
+/* ============================================================
+   OUTFIT GENERATOR
+   ============================================================ */
+document.getElementById('genOutfit').onclick = async () => {
+  const items = await DB.all('items');
+  if (!items.length) return alert('Add some clothes first');
+  const p = await getProfile();
+  const out = document.getElementById('outfitOut');
+  out.textContent = 'Thinking…';
+
+  const inventory = items
+    .map(i => `- [${i.id.slice(0, 6)}] ${i.cat}: ${i.tags || 'no description'}`)
+    .join('\n');
+
+  const prompt = `
+MY STYLE PROFILE
+Adjectives: ${p.adjectives || 'not specified'}
+Vibe (from my reference images): ${p.vibe || 'not specified'}
+Occasion I'm dressing for: ${p.occasion || 'casual'}
+
+MY WARDROBE (only these items exist — never invent clothes)
+${inventory}
+
+TASK
+Build 3 NEW outfit combinations using ONLY items from my wardrobe above.
+For each outfit:
+1. Name it
+2. List the exact items with their [id] and description
+3. One sentence on why it matches my style profile and occasion
+Rank best-match first. If nothing fits well, say so honestly rather than forcing a combo.`;
+
+  try {
+    const text = await groq([{ role: 'user', content: prompt }]);
+    out.textContent = text;
+    window._lastOutfit = text;
+  } catch (err) {
+    out.textContent = 'Error: ' + err.message;
+  }
+};
+
+document.getElementById('saveOutfit').onclick = async () => {
+  if (!window._lastOutfit) return alert('Generate an outfit first');
+  await DB.put('outfits', {
+    id: crypto.randomUUID(),
+    text: window._lastOutfit,
+    created: Date.now()
+  });
+  renderSaved();
+  alert('Outfit saved ✓');
+};
+
+async function renderSaved() {
+  const outfits = await DB.all('outfits');
+  outfits.sort((a, b) => b.created - a.created);
+  document.getElementById('savedOut').textContent =
+    outfits.map((o, i) => `── Outfit ${outfits.length - i} ──\n${o.text}`).join('\n\n') ||
+    'No saved outfits yet.';
+}
+
+/* ============================================================
+   SHOPPING HELPER
+   ============================================================ */
+document.getElementById('shopJudge').onclick = async () => {
+  const items = await DB.all('items');
+  const p = await getProfile();
+  const out = document.getElementById('shopOut');
+  out.textContent = 'Thinking…';
+
+  const inventory = items.map(i => `${i.cat}: ${i.tags || ''}`).join('; ');
+  const prompt = `
+My style: ${p.adjectives || 'unspecified'} ${p.vibe ? '— ' + p.vibe : ''}
+My wardrobe: ${inventory || 'empty'}
+Budget: ${document.getElementById('budget').value || 'unspecified'}
+Location: ${document.getElementById('location').value || 'unspecified'}
+Item I'm considering: ${document.getElementById('productNote').value || '(not described)'}
+
+Should I buy this? Check whether it fills a real gap, matches my style profile, fits my budget, and suits my location. Give a clear yes/no verdict, then 2 short reasons.`;
+
+  try {
+    out.textContent = await groq([{ role: 'user', content: prompt }]);
+  } catch (err) {
+    out.textContent = 'Error: ' + err.message;
+  }
+};
+
+/* ============================================================
+   BACKUP / RESTORE
+   ============================================================ */
+document.getElementById('exportBtn').onclick = async () => {
+  const data = {
+    items: await DB.all('items'),
+    outfits: await DB.all('outfits'),
+    styleProfile: await DB.all('styleProfile'),
+    refs: await DB.all('refs')
+  };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+  a.download = `closet-zip-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+};
+
+document.getElementById('importFile').onchange = async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const data = JSON.parse(await f.text());
+  for (const i of data.items || []) await DB.put('items', i);
+  for (const o of data.outfits || []) await DB.put('outfits', o);
+  for (const s of data.styleProfile || []) await DB.put('styleProfile', s);
+  for (const r of data.refs || []) await DB.put('refs', r);
+  await renderCloset(); await renderRefs(); await renderSaved();
+  alert('Backup imported ✓');
+};
+
+/* ============================================================
+   INIT
+   ============================================================ */
+(async function init() {
+  const p = await getProfile();
+  document.getElementById('adjectives').value = p.adjectives || '';
+  document.getElementById('occasion').value = p.occasion || 'uni / lecture';
+  await renderCloset();
+  await renderRefs();
+  await renderSaved();
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
